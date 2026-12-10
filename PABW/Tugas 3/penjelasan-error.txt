@@ -1,0 +1,241 @@
+======================================================================
+DOKUMENTASI DETEKSI DAN PERBAIKAN ERROR
+TUGAS PROYEK PENGEMBANGAN APLIKASI BERBASIS WEB #3
+TUGAS MATERI MENULIS KODE DENGAN PRINSIP SESUAI GUIDELINES DAN BEST PRACTICES 
+MENANGANI ERROR DI APLIKASI
+======================================================================
+
+Nama Mahasiswa : Mila Karmila
+NPM            : 2514101060
+Mata Kuliah    : Pengembangan Aplikasi Berbasis Web
+Semester       : 3
+
+======================================================================
+A. ERROR YANG DITEMUKAN
+======================================================================
+
+1. KESALAHAN PENULISAN DOCTYPE HTML
+----------------------------------------------------------------------
+File           : form-daftar.php
+Baris          : 1
+Kode Awal      : <DOCTYPE >
+Pesan Error    : Deklarasi DOCTYPE tidak sesuai dengan format HTML5.
+Jenis Error    : HTML Syntax Error
+Penyebab       : Penulisan deklarasi DOCTYPE tidak lengkap.
+Perbaikan      : Mengubah deklarasi sesuai standar HTML5.
+Kode Baru      : <!DOCTYPE html>
+Penjelasan     : DOCTYPE memberi tahu browser bahwa dokumen menggunakan HTML5. Penulisan yang benar membantu browser mengenali dokumen sesuai standar.
+----------------------------------------------------------------------
+
+2. KESALAHAN PENULISAN VARIABEL PHP
+----------------------------------------------------------------------
+File           : proses-pendaftaran-2.php
+Baris          : 13
+Kode Awal      : sekolah = $_POST['sekolah_asal'];
+Pesan Error    : Parse error: syntax error, unexpected '='
+Jenis Error    : PHP Syntax Error
+Penyebab       : Variabel sekolah tidak menggunakan tanda dolar ($).
+Perbaikan      : Menambahkan tanda dolar sebelum nama variabel.
+Kode Baru      : $sekolah = $_POST['sekolah_asal'];
+Penjelasan     : Setiap variabel PHP wajib diawali tanda dolar ($). Tanpa tanda tersebut, PHP tidak dapat mengenali variabel dengan benar.
+----------------------------------------------------------------------
+
+3. KESALAHAN PENGISIAN PASSWORD DATABASE
+----------------------------------------------------------------------
+File           : koneksi.php
+Baris          : 5
+Kode Awal      : $password = "1234";
+Pesan Error    : Access denied for user 'root'@'localhost' (using password: YES)
+Jenis Error    : Database Connection Error
+Penyebab       : Password 1234 tidak sesuai dengan konfigurasi akun MySQL.
+Perbaikan      : Mengganti password dengan nilai yang sesuai dengan konfigurasi MySQL.
+Kode Baru      :
+$server = "localhost";
+$user = "root";
+$password = "";
+$nama_database = "pendaftaran_siswa";
+Penjelasan     : Variabel $password digunakan untuk menyimpan password akun MySQL. 
+Password yang tidak sesuai menyebabkan koneksi database ditolak. 
+Pada perbaikan ini, password dikosongkan karena akun MySQL yang digunakan tidak memiliki password. 
+Pastikan nilai variabel $password disesuaikan dengan password akun MySQL yang digunakan. 
+Jika akun memiliki password, masukkan password yang benar, bukan dikosongkan.
+----------------------------------------------------------------------
+
+4. KESALAHAN PENULISAN NAMA FILE PADA REDIRECT
+----------------------------------------------------------------------
+File           : proses-pendaftaran-2.php
+Bagian         : Pengalihan halaman
+Kode Awal      : header('Location: index.php?status=sukses');
+                 header("Location: form-daftar.php?status=gagal");
+Pesan Error    : Halaman tujuan tidak ditemukan (404 Not Found).
+Jenis Error    : Redirect Error
+Penyebab       : Nama file tujuan salah karena menggunakan index.php, sedangkan tidak terdapat file index.php.
+Perbaikan      : Mengganti nama file tujuan sesuai dengan nama file sebenarnya.
+Kode Baru      : header("Location: form-daftar.php?status=sukses");
+                 header("Location: form-daftar.php?status=gagal");
+                 exit;
+Penjelasan     : Nama file pada perintah redirect harus sesuai dengan file yang tersedia. Perintah exit menghentikan proses PHP setelah pengalihan halaman dilakukan.
+----------------------------------------------------------------------
+
+======================================================================
+B. SARAN PERBAIKAN DAN PENERAPAN BEST PRACTICES
+======================================================================
+
+1. MENGGUNAKAN NULL COALESCING OPERATOR
+----------------------------------------------------------------------
+File           : proses-pendaftaran-2.php
+Bagian         : Pengambilan data form
+Kode Awal      :
+$nama = $_POST['nama'];
+$alamat = $_POST['alamat'];
+$jk = $_POST['jenis_kelamin'];
+$agama = $_POST['agama'];
+$sekolah = $_POST['sekolah_asal'];
+Potensi Masalah: Undefined array key jika data POST tidak tersedia.
+Jenis Masalah  : Potensi PHP Warning
+Penyebab       : Program mengambil data POST tanpa memastikan ketersediaannya.
+Perbaikan      : Menggunakan operator ?? untuk memberikan nilai default.
+Kode Baru      :
+$nama = trim($_POST['nama'] ?? '');
+$alamat = trim($_POST['alamat'] ?? '');
+$jk = $_POST['jenis_kelamin'] ?? '';
+$agama = $_POST['agama'] ?? '';
+$sekolah = trim($_POST['sekolah_asal'] ?? '');
+Penjelasan     : Operator ?? memberikan nilai kosong apabila data POST tidak tersedia sehingga membantu mencegah peringatan PHP.
+----------------------------------------------------------------------
+
+2. MENAMBAHKAN VALIDASI DATA FORM
+----------------------------------------------------------------------
+File           : proses-pendaftaran-2.php
+Bagian         : Sebelum penyimpanan data
+Kode Awal      : Data dari form langsung diproses tanpa pemeriksaan kelengkapan.
+Potensi Masalah: Data kosong dapat diproses dan dikirim ke database.
+Jenis Masalah  : Potensi Input Validation Error
+Penyebab       : Tidak ada pemeriksaan untuk memastikan seluruh input telah diisi.
+Perbaikan      : Memeriksa setiap variabel sebelum proses penyimpanan.
+Kode Baru      :
+if (
+    $nama === '' ||
+    $alamat === '' ||
+    $jk === '' ||
+    $agama === '' ||
+    $sekolah === ''
+) {
+    header("Location: form-daftar.php?status=gagal");
+    exit;
+}
+Penjelasan     : Validasi memastikan seluruh data wajib telah diisi. Jika terdapat data kosong, pengguna dikembalikan ke halaman form.
+----------------------------------------------------------------------
+
+3. MENGGUNAKAN PREPARED STATEMENT
+----------------------------------------------------------------------
+File           : proses-pendaftaran-2.php
+Bagian         : Query INSERT
+Kode Awal      : 
+$sql = "INSERT INTO calon_siswa (nama, alamat, jenis_kelamin, agama,
+sekolah_asal) VALUE ('$nama', '$alamat', '$jk', '$agama', '$sekolah')";
+$query = mysqli_query($db, $sql);
+Potensi Masalah: Risiko SQL Injection.
+Jenis Masalah  : Security Vulnerability
+Penyebab       : Data pengguna digabungkan langsung dengan perintah SQL.
+Perbaikan      : Menggunakan prepared statement untuk memisahkan data input dari perintah SQL.
+Kode Baru      :
+$sql = "INSERT INTO calon_siswa
+(nama, alamat, jenis_kelamin, agama, sekolah_asal)
+VALUES (?, ?, ?, ?, ?)";
+
+$stmt = $db->prepare($sql);
+$stmt->bind_param("sssss", $nama, $alamat, $jk, $agama, $sekolah);
+$stmt->execute();
+Penjelasan     : Prepared statement membantu mencegah SQL Injection dengan memisahkan perintah SQL dan data yang dimasukkan pengguna.
+----------------------------------------------------------------------
+
+4. MEMERIKSA HASIL EKSEKUSI QUERY
+----------------------------------------------------------------------
+File           : proses-pendaftaran-2.php
+Bagian         : Setelah proses INSERT
+Kode Awal      :
+if ($query) {
+    header('Location: index.php?status=sukses');
+} else {
+    header('Location: index.php?status=gagal');
+}
+Potensi Masalah : Penyebab kegagalan penyimpanan tidak diketahui.
+Jenis Masalah  : Potensi Database Query Error
+Penyebab       : Program hanya mengalihkan halaman tanpa menampilkan informasi error.
+Perbaikan      : Menggunakan mysqli_stmt_error() untuk mengetahui penyebab kegagalan query.
+Kode Baru      :
+if (mysqli_stmt_execute($stmt)) {
+    mysqli_stmt_close($stmt);
+    mysqli_close($db);
+
+    header("Location: form-daftar.php?status=sukses");
+    exit;
+} else {
+    $error = mysqli_stmt_error($stmt);
+
+    mysqli_stmt_close($stmt);
+    mysqli_close($db);
+
+    error_log("Gagal menyimpan data: " . $error);
+
+    header("Location: form-daftar.php?status=gagal");
+    exit;
+}
+Penjelasan     : mysqli_stmt_execute() memeriksa keberhasilan query, sedangkan mysqli_stmt_error() menampilkan penyebab kegagalan penyimpanan.
+----------------------------------------------------------------------
+
+5. Penganturan AUTO INCREMENT
+----------------------------------------------------------------------
+File           : calon_siswa.sql
+Bagian         : Pengaturan AUTO_INCREMENT
+Kode Awal      : ENGINE=InnoDB
+                 AUTO_INCREMENT=13;
+Potensi Masalah: ID berikutnya dimulai dari 13, bukan 1.
+Jenis Masalah  : Pengaturan Database
+Penyebab       : Nilai AUTO_INCREMENT diatur mulai dari 13.
+Saran Perbaikan: ENGINE=InnoDB
+                 AUTO_INCREMENT=1;
+Penjelasan     : Mengatur ID berikutnya agar dimulai dari 1 jika tabel masih kosong. Jika sudah terdapat data, MySQL tetap menggunakan ID setelah angka terbesar yang tersimpan.
+----------------------------------------------------------------------
+
+======================================================================
+C. CATATAN TAMBAHAN
+======================================================================
+
+1. PEMBUATAN DATABASE
+----------------------------------------------------------------------
+File           : pendaftaran_siswa.sql
+Bagian         : Pembuatan database
+Kode Baru      :
+CREATE DATABASE `pendaftaran_siswa`;
+
+USE `pendaftaran_siswa`;
+
+CREATE TABLE `calon_siswa` (
+    `id` INT(11) NOT NULL AUTO_INCREMENT,
+    `nama` VARCHAR(64) NOT NULL,
+    `alamat` VARCHAR(255) NOT NULL,
+    `jenis_kelamin` VARCHAR(16) NOT NULL,
+    `agama` VARCHAR(16) NOT NULL,
+    `sekolah_asal` VARCHAR(64) NOT NULL,
+    PRIMARY KEY (`id`)
+)
+COLLATE='latin1_swedish_ci'
+ENGINE=InnoDB
+AUTO_INCREMENT=1
+;
+Penjelasan     : CREATE DATABASE digunakan untuk membuat database pendaftaran_siswa, sedangkan USE digunakan untuk memilih database sebelum tabel calon_siswa dibuat.
+----------------------------------------------------------------------
+
+======================================================================
+D. KESIMPULAN
+======================================================================
+
+Berdasarkan pemeriksaan program pendaftaran siswa, ditemukan empat kesalahan utama, yaitu kesalahan penulisan DOCTYPE HTML, kesalahan penulisan variabel PHP, kesalahan password database, dan kesalahan penulisan nama file pada perintah redirect.
+
+Selain itu, terdapat beberapa saran perbaikan untuk meningkatkan kualitas program, seperti penggunaan null coalescing operator, validasi data form, prepared statement, pemeriksaan hasil query, dan kesesuaian struktur tabel database.
+
+Perbaikan tersebut diharapkan dapat meningkatkan keamanan, kestabilan, dan kemudahan pemeliharaan aplikasi.
+
+======================================================================
